@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aomi"
+version = "0.1.0"
+description = "Python client for the Aomi Pipeline API: stage, simulate, and commit on-chain transactions."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Aomi Labs" }]
+dependencies = ["aiohttp>=3.9"]
+
+[project.optional-dependencies]
+mint = ["cryptography>=41"]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "cryptography>=41"]
+
+[project.urls]
+Documentation = "https://aomi.dev/docs/integrate/pipeline"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aomi"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+  "e2e: live tests against Aomi staging (skipped unless AOMI_PORTAL_SERVICE_PRIVATE_KEY_STAGING and AOMI_E2E_SUB are set)",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "cryptography>=41"]
