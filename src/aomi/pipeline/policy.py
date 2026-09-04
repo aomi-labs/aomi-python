@@ -95,6 +95,8 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("prepare_etherfi_", "ether.fi withdrawals"),
     ("svm_", "Solana reads"),
     ("resolve_robinhood_", "Tokenized stocks"),
+    ("get_", "EVM reads"),
+    ("encode_and_call", "EVM reads"),
 )
 
 SVM_PREFIXES = ("svm_", "jupiter_", "raydium_", "sanctum_", "debridge_")

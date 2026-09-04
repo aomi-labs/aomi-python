@@ -115,6 +115,8 @@ def test_groups_and_chain_family():
     assert policy.group_of("call_v4_swap") == "Uniswap V4 swaps"
     assert policy.group_of("lifi_get_quote") == "LI.FI swaps and bridges"
     assert policy.group_of("aave_supply") == "Protocol operations"
+    assert policy.group_of("get_account_info") == "EVM reads"
+    assert policy.group_of("encode_and_call") == "EVM reads"
     assert policy.chain_family_of("jupiter_prepare_swap") == "svm"
     assert policy.chain_family_of("svm_get_context") == "svm"
     assert policy.chain_family_of("call_v4_swap") == "evm"
