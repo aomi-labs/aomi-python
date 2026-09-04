@@ -207,3 +207,35 @@ async def test_token_provider_is_called_per_request(server, fake):
         await c.root()
         await c.root()
     assert [r["headers"]["authorization"] for r in fake.requests] == ["Bearer t1", "Bearer t2"]
+
+
+def test_svm_build_exposes_the_payer_and_flat_action_summaries():
+    raw = {
+        "version": 1,
+        "status": "simulated",
+        "actions": [
+            {
+                "lane": "instruction",
+                "id": 1,
+                "instruction": {
+                    "payer": "B3M1JwTUNYUHhmKAKgxdzupqJwz5RsgGWUypVu2ebpQG",
+                    "cluster": "mainnet-beta",
+                    "program_id": "ComputeBudget111111111111111111111111111111",
+                    "accounts": [],
+                    "data_base64": "AsBcFQA=",
+                    "description": "Jupiter swap 0.001 SOL to USDC",
+                    "kind": "jupiter_swap",
+                    "pending_ix_id": 1,
+                },
+            }
+        ],
+        "provenance": {"app": "default", "skills": ["jupiter"], "operations": []},
+        "digest": DIGEST,
+    }
+    build = Build.from_json(raw, "svm")
+    assert build.from_address == "B3M1JwTUNYUHhmKAKgxdzupqJwz5RsgGWUypVu2ebpQG"
+    summary = build.action_summaries[0]
+    assert summary["lane"] == "instruction" and summary["program_id"].startswith("ComputeBudget")
+    assert summary["kind"] == "jupiter_swap" and summary["pending_id"] == 1
+    evm = Build.from_json(copy.deepcopy(SIMULATED_BUILD))
+    assert evm.action_summaries[0]["to"] == WALLET and evm.action_summaries[0]["pending_id"] == 1

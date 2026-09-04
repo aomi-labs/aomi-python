@@ -201,14 +201,56 @@ class Build:
 
     @property
     def from_address(self) -> str | None:
+        """The signing account: EVM ``from``, or the SVM payer of the first instruction/transaction."""
         for action in self.actions:
+            if not isinstance(action, dict):
+                continue
             sender = action.get("from")
             if sender:
                 return str(sender)
-            tx = action.get("transaction") if isinstance(action, dict) else None
-            if isinstance(tx, dict) and tx.get("from"):
-                return str(tx["from"])
+            for key in ("instruction", "transaction"):
+                inner = action.get(key)
+                if isinstance(inner, dict):
+                    for field_name in ("from", "payer", "fee_payer", "feePayer"):
+                        if inner.get(field_name):
+                            return str(inner[field_name])
         return None
+
+    @property
+    def action_summaries(self) -> list[dict[str, Any]]:
+        """One flat, JSON-safe dict per action for either chain family."""
+        out: list[dict[str, Any]] = []
+        for action in self.actions:
+            if not isinstance(action, dict):
+                continue
+            inner = action.get("instruction") or action.get("transaction")
+            if isinstance(inner, dict):  # SVM: {lane, id, instruction|transaction}
+                out.append(
+                    {
+                        "lane": action.get("lane"),
+                        "id": action.get("id"),
+                        "cluster": inner.get("cluster"),
+                        "payer": inner.get("payer") or inner.get("fee_payer") or inner.get("feePayer"),
+                        "program_id": inner.get("program_id") or inner.get("programId"),
+                        "kind": inner.get("kind"),
+                        "description": inner.get("description"),
+                        "pending_id": inner.get("pending_ix_id") or inner.get("pending_tx_id"),
+                    }
+                )
+            else:  # EVM: AssembledEvmTx
+                out.append(
+                    {
+                        "chain_id": action.get("chain_id", action.get("chainId")),
+                        "from": action.get("from"),
+                        "to": action.get("to"),
+                        "value": action.get("value"),
+                        "label": action.get("label"),
+                        "kind": action.get("kind"),
+                        "protocol": action.get("protocol"),
+                        "pending_id": action.get("pending_tx_id", action.get("pendingTxId")),
+                    }
+                )
+        return out
 
     @property
     def chain_ids(self) -> set[int]:
