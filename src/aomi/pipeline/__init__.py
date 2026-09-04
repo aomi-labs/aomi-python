@@ -1,5 +1,6 @@
 """Aomi Pipeline API client: catalog, reads, and the stage → simulate → commit lifecycle."""
 
+from aomi.pipeline import policy
 from aomi.pipeline.client import PipelineClient
 from aomi.pipeline.errors import PipelineError
 from aomi.pipeline.models import (
@@ -26,4 +27,5 @@ __all__ = [
     "PipelineClient",
     "PipelineError",
     "Simulation",
+    "policy",
 ]
