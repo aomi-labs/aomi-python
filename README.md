@@ -15,13 +15,14 @@ async with PipelineClient(PipelineClient.STAGING, token) as aomi:
 ```
 
 The Build returned by the API is kept verbatim and posted back unchanged, because the
-`digest` seals `actions` and `provenance`; the typed wrappers only read.
+Pipeline v2 binds `actions`, `origin`, and `expiresAt` to the digest and server
+attestation; the typed wrappers only read.
 
 ## Install
 
 ```bash
-pip install "aomi @ git+https://github.com/aomi-labs/aomi-python"
-pip install "aomi[mint] @ ..."     # adds Ed25519 bearer minting for service integrations
+pip install "aomi @ git+https://github.com/aomi-labs/aomi-python@v0.1.1"
+pip install "aomi[mint] @ git+https://github.com/aomi-labs/aomi-python@v0.1.1"
 ```
 
 ## Auth
@@ -37,6 +38,29 @@ python -m aomi.auth mint --env staging --sub <user-uuid> \
 
 Scopes: `pipeline:catalog` for every GET, `pipeline:execute` for every POST, and
 `custody:delegate` when the commit should be signed server-side by a `server_auto` wallet.
+
+## Exact lending plans
+
+`LendingPlan` constructs Aave V3 supply (bounded approval then supply) and withdrawal
+calls. Select the trusted deployment, asset and signing wallet yourself. Amounts are
+positive integers in raw token units; USDC uses six decimals.
+
+```python
+from aomi.pipeline import LendingPlan
+
+plan = LendingPlan(chain_id=chain_id, pool=pool, asset=usdc, wallet=wallet,
+                   amount=100_000_000, action="supply")
+build = await aomi.stage_evm(plan.calls())
+build = await aomi.simulate(build)
+plan.verify(build)  # exact wallet, chain, targets, amounts and calldata
+# Review build.simulation.balance_changes, approvals, gas and warnings here.
+# Only commit after your own authorization, budget and simulation checks.
+```
+
+Verification rejects changed recipients, unlimited approvals and extra calls. It
+does not establish protocol trust, market valuation, aggregate exposure or a final
+gas fee ceiling. Simulation evidence includes approval authority and exact raw token
+amounts; neither a successful simulation nor a deposit receipt is realized profit.
 
 ## Tests
 

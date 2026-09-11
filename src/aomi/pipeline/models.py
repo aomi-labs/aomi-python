@@ -1,7 +1,7 @@
 """Read-only wrappers over the Pipeline API's JSON.
 
 Every wrapper keeps the server JSON in ``raw``. The Build in particular must be posted back
-unchanged: its ``digest`` seals ``actions`` and ``provenance``, so the client never
+unchanged: its ``digest`` seals ``actions`` and ``origin``, so the client never
 re-serializes a Build from typed fields.
 """
 
@@ -109,6 +109,11 @@ class BalanceChange:
     decimals: int | None
     chain_id: int | None
     cluster: str | None
+    standard: str | None = None
+    name: str | None = None
+    token_id: str | None = None
+    counterparty: str | None = None
+    step: int | None = None
 
     @classmethod
     def from_json(cls, raw: dict[str, Any]) -> "BalanceChange":
@@ -121,12 +126,50 @@ class BalanceChange:
             decimals=raw.get("decimals"),
             chain_id=raw.get("chainId"),
             cluster=raw.get("cluster"),
+            standard=raw.get("standard"),
+            name=raw.get("name"),
+            token_id=_opt_str(raw.get("tokenId")),
+            counterparty=raw.get("counterparty"),
+            step=raw.get("step"),
+        )
+
+
+@dataclass(frozen=True)
+class ApprovalChange:
+    """Approval authority observed in simulation; absence is not a zero allowance."""
+
+    account: str | None
+    spender: str | None
+    asset: str | None
+    kind: str | None
+    amount: str | None
+    approved: bool | None
+    unlimited: bool | None
+    token_id: str | None
+    standard: str | None
+    symbol: str | None
+    name: str | None
+    decimals: int | None
+    chain_id: int | None
+    step: int | None
+
+    @classmethod
+    def from_json(cls, raw: dict[str, Any]) -> "ApprovalChange":
+        return cls(
+            account=raw.get("account"), spender=raw.get("spender"),
+            asset=raw.get("asset"), kind=raw.get("kind"),
+            amount=_opt_str(raw.get("amount")), approved=raw.get("approved"),
+            unlimited=raw.get("unlimited"), token_id=_opt_str(raw.get("tokenId")),
+            standard=raw.get("standard"), symbol=raw.get("symbol"),
+            name=raw.get("name"), decimals=raw.get("decimals"),
+            chain_id=raw.get("chainId"), step=raw.get("step"),
         )
 
 
 @dataclass(frozen=True)
 class Simulation:
     status: str
+    approvals: list[ApprovalChange]
     balance_changes: list[BalanceChange]
     fees: list[dict[str, Any]]
     warnings: list[str]
@@ -139,6 +182,7 @@ class Simulation:
     def from_json(cls, raw: dict[str, Any]) -> "Simulation":
         return cls(
             status=str(raw.get("status", "")),
+            approvals=[ApprovalChange.from_json(a) for a in raw.get("approvals") or []],
             balance_changes=[BalanceChange.from_json(b) for b in raw.get("balanceChanges") or []],
             fees=list(raw.get("fees") or []),
             warnings=[str(w) for w in raw.get("warnings") or []],
@@ -181,8 +225,13 @@ class Build:
         return list(self.raw.get("actions") or [])
 
     @property
-    def provenance(self) -> dict[str, Any]:
-        return dict(self.raw.get("provenance") or {})
+    def origin(self) -> dict[str, Any]:
+        return dict(self.raw.get("origin") or {})
+
+    @property
+    def expires_at(self) -> int | None:
+        value = self.raw.get("expiresAt")
+        return int(value) if value is not None else None
 
     @property
     def summary(self) -> dict[str, Any] | None:

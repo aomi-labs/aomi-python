@@ -3,7 +3,9 @@
 from aomi.pipeline import policy
 from aomi.pipeline.client import PipelineClient
 from aomi.pipeline.errors import PipelineError
+from aomi.pipeline.lending import LendingPlan
 from aomi.pipeline.models import (
+    ApprovalChange,
     BalanceChange,
     Build,
     CommitOutcome,
@@ -16,12 +18,14 @@ from aomi.pipeline.models import (
 )
 
 __all__ = [
+    "ApprovalChange",
     "BalanceChange",
     "Build",
     "CommitOutcome",
     "Directory",
     "Entry",
     "GasEstimate",
+    "LendingPlan",
     "OperationDescriptor",
     "OperationResult",
     "PipelineClient",
