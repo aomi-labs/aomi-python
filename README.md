@@ -21,8 +21,8 @@ attestation; the typed wrappers only read.
 ## Install
 
 ```bash
-pip install "aomi @ git+https://github.com/aomi-labs/aomi-python@v0.1.1"
-pip install "aomi[mint] @ git+https://github.com/aomi-labs/aomi-python@v0.1.1"
+pip install "aomi @ git+https://github.com/aomi-labs/aomi-python@v0.1.2"
+pip install "aomi[mint] @ git+https://github.com/aomi-labs/aomi-python@v0.1.2"
 ```
 
 ## Auth

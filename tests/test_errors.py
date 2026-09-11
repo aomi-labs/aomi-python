@@ -36,11 +36,23 @@ async def test_backend_code_is_lifted_from_details(client, fake):
     assert exc.value.is_build_rejected and not exc.value.retryable
 
 
-async def test_409_session_busy_is_stale_build(client, fake):
+async def test_409_session_busy_is_retryable_contention(client, fake):
     fake.fail("POST", "/v1/pipeline/evm/commit", 409, "session_busy", "busy")
     with pytest.raises(PipelineError) as exc:
         await client.commit(Build.from_json(copy.deepcopy(SIMULATED_BUILD)))
-    assert exc.value.is_stale_build and not exc.value.retryable
+    assert not exc.value.is_stale_build and exc.value.retryable
+
+
+@pytest.mark.parametrize("code", ["operation_in_flight", "session_busy"])
+def test_admission_contention_does_not_require_rebuilding(code):
+    error = PipelineError(409, code, "busy")
+    assert error.retryable
+    assert not error.is_stale_build
+
+
+def test_other_conflicts_are_not_automatically_retried():
+    error = PipelineError(409, "idempotency_conflict", "different request")
+    assert not error.retryable
 
 
 async def test_request_id_falls_back_to_response_header(client, fake):

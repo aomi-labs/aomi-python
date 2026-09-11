@@ -40,13 +40,17 @@ class PipelineError(Exception):
 
     @property
     def retryable(self) -> bool:
-        """True for transport failures, timeouts, rate limits, and server errors."""
-        return self.status in (0, 408, 429) or self.status >= 500
+        """Transient admission contention is distinct from a changed/stale Build."""
+        return (
+            self.status in (0, 408, 429)
+            or self.status >= 500
+            or self.status == 409 and self.code in {"session_busy", "operation_in_flight"}
+        )
 
     @property
     def is_stale_build(self) -> bool:
         """The build no longer matches what the backend would rebuild (409)."""
-        return self.status == 409
+        return self.status == 409 and self.code not in {"session_busy", "operation_in_flight"}
 
     @property
     def is_build_rejected(self) -> bool:
