@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "aomi"
-version = "0.1.2"
+version = "0.1.3"
 description = "Python client for the Aomi Pipeline API: stage, simulate, and commit on-chain transactions."
 readme = "README.md"
 requires-python = ">=3.12"

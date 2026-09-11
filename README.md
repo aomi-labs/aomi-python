@@ -21,8 +21,8 @@ attestation; the typed wrappers only read.
 ## Install
 
 ```bash
-pip install "aomi @ git+https://github.com/aomi-labs/aomi-python@v0.1.2"
-pip install "aomi[mint] @ git+https://github.com/aomi-labs/aomi-python@v0.1.2"
+pip install "aomi @ git+https://github.com/aomi-labs/aomi-python@v0.1.3"
+pip install "aomi[mint] @ git+https://github.com/aomi-labs/aomi-python@v0.1.3"
 ```
 
 ## Auth
@@ -38,6 +38,19 @@ python -m aomi.auth mint --env staging --sub <user-uuid> \
 
 Scopes: `pipeline:catalog` for every GET, `pipeline:execute` for every POST, and
 `custody:delegate` when the commit should be signed server-side by a `server_auto` wallet.
+
+## Hosted app operations
+
+Pass the registered numeric application identity when invoking a hosted app. The
+server checks the app name and optional platform hint against that identity and
+uses it for funding admission; operation arguments remain separate.
+
+```python
+result = await aomi.invoke(
+    "solana-defi", "solana_defi_venues", {},
+    application_id=registered_application_id,
+)
+```
 
 ## Exact lending plans
 

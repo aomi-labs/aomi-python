@@ -239,3 +239,19 @@ def test_svm_build_exposes_the_payer_and_flat_action_summaries():
     assert summary["kind"] == "jupiter_swap" and summary["pending_id"] == 1
     evm = Build.from_json(copy.deepcopy(SIMULATED_BUILD))
     assert evm.action_summaries[0]["to"] == WALLET and evm.action_summaries[0]["pending_id"] == 1
+
+
+async def test_invoke_hosted_identity_is_query_bound_and_preserves_arguments(client, fake):
+    await client.invoke("default", "dummy_echo", {"application_id": "argument"},
+                        application_id=42, platform="partner")
+    call = fake.requests[-1]
+    assert call["query"] == {"application_id": "42", "platform": "partner"}
+    assert call["json"] == {"application_id": "argument"}
+
+
+@pytest.mark.parametrize("application_id", [True, False, 0, -1, 1.5, "42", 2**63])
+async def test_invoke_rejects_invalid_identity_before_network(client, fake, application_id):
+    before = len(fake.requests)
+    with pytest.raises(ValueError, match="application_id"):
+        await client.invoke("default", "dummy_echo", application_id=application_id)
+    assert len(fake.requests) == before

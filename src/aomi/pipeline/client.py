@@ -227,9 +227,22 @@ class PipelineClient:
 
     # ------------------------------------------------------------------ invoke
 
-    async def invoke(self, app: str, operation: str, arguments: dict[str, Any] | None = None) -> OperationResult:
+    async def invoke(
+        self, app: str, operation: str, arguments: dict[str, Any] | None = None, *,
+        application_id: int | None = None, platform: str | None = None,
+    ) -> OperationResult:
+        """Invoke an app operation, binding hosted apps to their registered identity."""
+        params: dict[str, Any] = {}
+        if application_id is not None:
+            if type(application_id) is not int or not 0 < application_id <= 2**63 - 1:
+                raise ValueError("application_id must be a positive signed 64-bit integer")
+            params["application_id"] = application_id
+        if platform is not None:
+            params["platform"] = platform
         path = f"{PIPELINE}/apps/{_segment(app)}/operations/{_segment(operation)}"
-        return OperationResult.from_json(await self._request("POST", path, json_body=arguments or {}))
+        return OperationResult.from_json(
+            await self._request("POST", path, params=params, json_body=arguments or {})
+        )
 
     async def invoke_skill(
         self, skill: str, operation: str, arguments: dict[str, Any] | None = None
