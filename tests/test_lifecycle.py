@@ -35,11 +35,15 @@ async def test_stage_simulate_commit_happy_path(client: PipelineClient, fake):
     assert outcome.digest == DIGEST
 
     stage_call = fake.calls("POST", "/v1/pipeline/evm/stage")[0]
-    assert stage_call["json"] == {"actions": [PipelineClient.native_transfer(WALLET, chain_id=8453)]}
+    assert stage_call["json"] == {"actions": [{
+        "to": WALLET, "description": "native transfer", "chain_id": 8453, "value": "0",
+        "data": {"signature": "", "args": [], "raw": ""},
+    }]}
     simulate_call = fake.calls("POST", "/v1/pipeline/evm/simulate")[0]
     assert simulate_call["json"] == {"build": STAGED_BUILD}
     commit_call = fake.calls("POST", "/v1/pipeline/evm/commit")[0]
     assert commit_call["json"] == {"build": SIMULATED_BUILD}
+    assert commit_call["headers"]["idempotency-key"] == DIGEST
 
 
 async def test_stage_passes_app_and_skills(client, fake):
@@ -51,12 +55,6 @@ async def test_stage_passes_app_and_skills(client, fake):
 async def test_stage_refuses_empty_actions(client):
     with pytest.raises(ValueError):
         await client.stage_evm([])
-
-
-async def test_commit_uses_digest_as_default_idempotency_key(client, fake):
-    build = await client.simulate(await client.stage_evm([PipelineClient.native_transfer(WALLET, chain_id=8453)]))
-    await client.commit(build)
-    assert fake.calls("POST", "/v1/pipeline/evm/commit")[0]["headers"]["idempotency-key"] == DIGEST
 
 
 async def test_commit_honours_explicit_idempotency_key(client, fake):
@@ -124,15 +122,7 @@ async def test_read_alias_unwraps_result_envelope(client, fake):
     assert fake.calls("POST", "/v1/pipeline/evm/token-holdings")[0]["json"] == {"chain_id": 8453, "token_address": "0xusdc"}
 
 
-async def test_native_transfer_helper_shape():
-    call = PipelineClient.native_transfer(WALLET, chain_id=8453)
-    assert call == {
-        "to": WALLET,
-        "description": "native transfer",
-        "data": {"signature": "", "args": [], "raw": ""},
-        "chain_id": 8453,
-        "value": "0",
-    }
+def test_contract_call_encodes_arguments_and_protocol():
     contract = PipelineClient.contract_call(
         WALLET, chain_id=1, signature="approve(address,uint256)", args=["0x1", 5], description="approve", protocol="aave"
     )
@@ -140,11 +130,12 @@ async def test_native_transfer_helper_shape():
     assert contract["protocol"] == "aave"
 
 
-async def test_run_evm_convenience(client):
+async def test_run_evm_convenience(client, fake):
     build, outcome = await client.run_evm([PipelineClient.native_transfer(WALLET, chain_id=8453)])
     assert build.is_simulated and outcome is not None and outcome.confirmed
     build, outcome = await client.run_evm([PipelineClient.native_transfer(WALLET, chain_id=8453)], commit=False)
-    assert outcome is None
+    assert build.is_simulated and outcome is None
+    assert len(fake.calls("POST", "/v1/pipeline/evm/commit")) == 1
 
 
 def test_commit_outcome_pending_approval():
