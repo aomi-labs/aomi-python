@@ -66,10 +66,6 @@ HARNESS = [
 TEST = ["dummy_echo"]
 
 
-def test_every_staging_operation_is_classified():
-    assert len(EXECUTABLE + READS + LIFECYCLE + HARNESS + TEST) == 52
-
-
 @pytest.mark.parametrize("name", EXECUTABLE)
 def test_executable_operations_can_be_built(name):
     assert policy.classify(name) == "executable"

@@ -3,7 +3,8 @@
 Needs the staging portal signing key in ``AOMI_PORTAL_SERVICE_PRIVATE_KEY_STAGING`` and the
 canonical user id to act as in ``AOMI_E2E_SUB``. The self-transfer test only proves a real
 transaction when that user's EVM wallet is bound as ``server_auto``; otherwise the commit
-answers ``pending_approval`` and the test skips with that reason.
+answers ``pending_approval``. This skips in optional runs and fails when
+``AOMI_E2E_REQUIRE_COMMIT=1``.
 """
 
 from __future__ import annotations
@@ -28,7 +29,10 @@ TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
 REQUIRE_COMMIT = os.environ.get("AOMI_E2E_REQUIRE_COMMIT", "") not in ("", "0", "false")
 
 if not os.environ.get(KEY_ENV) or not SUB:
-    pytest.skip(f"set {KEY_ENV} and AOMI_E2E_SUB to run staging e2e", allow_module_level=True)
+    message = f"set {KEY_ENV} and AOMI_E2E_SUB to run staging e2e"
+    if REQUIRE_COMMIT:
+        raise pytest.UsageError(message)
+    pytest.skip(message, allow_module_level=True)
 
 
 @pytest.fixture(scope="module")
@@ -58,8 +62,10 @@ async def test_catalog_walk(client: PipelineClient):
     assert "evm_stage_tx" in ops, ops
     descriptor = await client.describe_operation("default", "evm_stage_tx")
     assert "to" in descriptor.required_args
-    skills = [e.name async for e in client.list_skills()]
-    assert isinstance(skills, list)
+    skills = [entry.name async for entry in client.list_skills()]
+    if skills:
+        assert all(skills)
+        assert (await client.get_skill(skills[0])).name == skills[0]
 
 
 async def test_dummy_echo_roundtrip(client: PipelineClient):
@@ -111,7 +117,7 @@ async def test_native_self_transfer_on_base(client: PipelineClient):
                 "set AOMI_E2E_REQUIRE_COMMIT=1 to fail instead"
             )
         raise
-    if outcome.awaiting_wallet:
+    if outcome.awaiting_wallet and not REQUIRE_COMMIT:
         pytest.skip(f"wallet {wallet} is not server_auto on staging: commit answered {outcome.kind}")
     assert outcome.kind == "confirmed", outcome.raw
     assert len(outcome.tx_hashes) == 1 and TX_HASH_RE.match(outcome.tx_hashes[0]), outcome.raw
